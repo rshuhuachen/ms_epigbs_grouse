@@ -15,7 +15,7 @@ You need the following containers:
 - singularity pull docker://quay.io/biocontainers/samtools_1.14--hb421002_0.sif
 - singularity pull docker://quay.io/biocontainers/freebayes_1.3.5--py38ha193a2f_3.sif
 
-You also need to download the bismark container from https://www.bioinformatics.nl~/risse001/bismark_0_24.sif. This is necessary as the official bismark container has a problem with the methylation extractor.
+You also need to download the bismark container from https://www.bioinformatics.nl/~risse001/bismark_0_24.sif. This is necessary as the official bismark container has a problem with the methylation extractor.
 
 Further more you need to have a python environment with pysam. I still need to make a container for that.
 
