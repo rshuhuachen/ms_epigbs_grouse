@@ -5,18 +5,12 @@ rule genome_prep_for_bismark_reference_bismark:
     output:
         maskedReference=expand("{path}/Bisulfite_Genome/CT_conversion/genome_mfa.CT_conversion.fa",path=config["ref_dir"])
     params:
-        refDir=expand("{path}/",path=config["ref_dir"])
-    conda:
-        "../env/bismark.yaml"
+        refDir=config["ref_dir"]
+    singularity:
+        config["bismark"]
     shell:
-         '''
-         bismark_genome_preparation {params.refDir}
-         '''
+         "bismark_genome_preparation {params.refDir}"
 
-#Align the trimmed reads to the reference clusters
-# --un outputs  unmapped reads to the output directory #Needed?
-# --ambigious outputs ambigious writes the ambigiuos reads #Needed?
-# --rg_tag --rg_id adds sample names to the bam file is necesarry for bisSNP snp calling
 
 rule alignment_reference_bismark:
     input:
@@ -29,11 +23,11 @@ rule alignment_reference_bismark:
         out=expand("{path}",path=config["output_dir"]),
         sample="{sample}",
         refDir=expand("{path}/",path=config["ref_dir"])
-    conda:
-        "../env/bismark.yaml"
+    singularity:
+        config["bismark"]
     threads: 8
     shell:
-        "bismark --un --ambiguous --genome {params.refDir} -1 {input.R1merged} -2 {input.R2merged} -o {params.out}/alignment/ --rg_tag --rg_id {params.sample} --rg_sample {params.sample}"
+        "bismark -p {threads} --un --ambiguous --genome {params.refDir} -1 {input.R1merged} -2 {input.R2merged} -o {params.out}/alignment/ --rg_tag --rg_id {params.sample} --rg_sample {params.sample}"
 
 
 # Call methylation sites with bismark
@@ -57,16 +51,16 @@ rule methylation_calling_reference_bismark:
         cG_OB=temp(expand("{out}/methylation_calling/CpG_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
         cHH_OT=temp(expand("{out}/methylation_calling/CHH_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
         cHG_OT=temp(expand("{out}/methylation_calling/CHG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
-        cG_OT=temp(expand("{out}/methylation_calling/CpG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"]))
-
+        cG_OT=temp(expand("{out}/methylation_calling/CpG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
     params:
         out=expand("{path}",path=config["output_dir"]),
         refDir=expand("{path}/",path=config["ref_dir"])
-    conda:
-        "../env/bismark.yaml"
-    threads: 2
+    singularity:
+        config["bismark"]
+    threads: 4
     shell:
-        "bismark_methylation_extractor -p --CX --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
+        "bismark_methylation_extractor --multicore {threads} -p --CX --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
+
 
 rule gunzip:
     input: 
@@ -81,34 +75,34 @@ rule gunzip:
 #Index reference
 rule faidx_ref:
     input:
-        reference=expand("{path}/{genome}",path=config["output_dir"],genome=config["genome"])
+        reference=expand("{path}/{genome}",path=config["ref_dir"],genome=config["genome"])
     output:
-        referenceFai=expand("{path}/{genome}.fai",path=config["output_dir"],genome=config["genome"])
-    conda:
-        "../env/samtools.yaml"
+        referenceFai=expand("{path}/{genome}.fai",path=config["ref_dir"],genome=config["genome"])
+    singularity:
+        config["samtools"]
     shell:
-        """
-        samtools faidx {input.reference}
-        """
+        "samtools faidx {input.reference}"
+
 #Merge the bam files for SNP calling, sort the output
 rule merge_sort_bam:
     input:
         alignmentCalmd=expand("{out}/alignment/{sample}_trimmed_filt_merged.1_bismark_bt2_pe.bam",out=config["output_dir"],sample=SAMPLES)
     output:
         mergedBam=temp(expand("{tmp}/alignment/merged.bam",tmp=config["tmpdir"]))
-    conda:
-        "../env/samtools.yaml"
+    singularity:
+        config["samtools"]
     threads: workflow.cores
     shell:
         "samtools merge - {input.alignmentCalmd} | samtools sort -@ {threads} > {output.mergedBam}"
+
 #index the bam file
 rule index_merged_bam:
     input:
         mergedBam=expand("{tmp}/alignment/merged.bam",tmp=config["tmpdir"])
     output:
         mergedBai=temp(expand("{tmp}/alignment/merged.bam.bai",tmp=config["tmpdir"]))
-    conda:
-        "../env/samtools.yaml"
+    singularity:
+        config["samtools"]
     shell:
         "samtools index {input.mergedBam}"
 #Run calmd 
@@ -119,8 +113,8 @@ rule calmd_bam:
         reference=expand("{path}/{genome}", path=config["ref_dir"],genome=config["genome"])
     output:
         alignmentCalmd=temp(expand("{tmp}/snp_calling/merged_calmd.bam",tmp=config["tmpdir"]))
-    conda:
-        "../env/samtools.yaml"
+    singularity:
+        config["samtools"]
     threads: workflow.cores
     shell:
         """samtools calmd -b {input.mergedBam} {input.reference}  -@ {threads}  > {output.alignmentCalmd}"""
@@ -129,10 +123,11 @@ rule index_calmd:
         alignmentCalmd=expand("{tmp}/snp_calling/merged_calmd.bam",tmp=config["tmpdir"])
     output:
         alignmentCalmdBai=temp(expand("{tmp}/snp_calling/merged_calmd.bam.bai",tmp=config["tmpdir"]))
-    conda:
-        "../env/samtools.yaml"
+    singularity:
+        config["samtools"]
     shell:
         "samtools index {input.alignmentCalmd}"
+
 #Change the sam queries using the epiDiverse script
 rule change_sam_queries:
     input:
@@ -143,8 +138,6 @@ rule change_sam_queries:
     params:
         tmp=config["tmpdir"]
     threads: workflow.cores
-    conda:
-        "../env/SNP_calling_epiDiverse.yaml"
     shell:
         "python src/mapping_varcall/change_sam_queries.py {input.mergedBam} {output.maskedBam} -t {params.tmp} -T {threads} -Q"
 
@@ -153,8 +146,8 @@ rule index_preparation:
         maskedBam=expand("{out}/snp_calling/masked.bam",out=config["output_dir"])
     output:
         maskedBai=expand("{out}/snp_calling/masked.bam.bai",out=config["output_dir"])
-    conda:
-        "../env/samtools.yaml"
+    singularity:
+        config["samtools"]
     shell:
         "samtools index {input.maskedBam}"
 
@@ -179,8 +172,8 @@ rule call_SNPs_reference:
         refFai=expand("{path}/{genome}.fai", path=config["ref_dir"],genome=config["genome"]),
     output:
         snpVCF=expand("{out}/snp_calling/snp.vcf.gz",out=config["output_dir"])
-    conda:
-        "../env/SNP_calling_epiDiverse.yaml"
+    singularity:
+        config["freebayes"]
     threads: workflow.cores
     shell:
         """

@@ -1,159 +1,75 @@
 rule barcode_stacks:
     input:
-        barcodes=expand("{path}/{bar}", path=config["input_dir"], bar=config["barcodes"]),
-        R1=expand("{path}/{read1}",path=config["input_dir"],read1=config["Read1"]),
-        R2=expand("{path}/{read1}",path=config["input_dir"],read1=config["Read2"])
-    params:
-        tmpdir=expand("{path}/{dir}", path=config["tmpdir"],dir=projectName),
-        outputdir=expand("{path}/output_demultiplex",  path=config["output_dir"])
+        barcodes=expand("{samplesheet}",samplesheet=config["sample_sheet"])
     output:
-        output_BarcodeFile=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"]),
-        output_WatsonR1=expand("{path}/output_demultiplex/clone-stacks/{sample}-Watson.1.fq.gz",path=config["output_dir"],sample=SAMPLES),
-        output_WatsonR2=expand("{path}/output_demultiplex/clone-stacks/{sample}-Watson.2.fq.gz",path=config["output_dir"],sample=SAMPLES),
-        output_CrickR1=expand("{path}/output_demultiplex/clone-stacks/{sample}-Crick.1.fq.gz",path=config["output_dir"],sample=SAMPLES),
-        output_CrickR2=expand("{path}/output_demultiplex/clone-stacks/{sample}-Crick.2.fq.gz",path=config["output_dir"],sample=SAMPLES)
-    conda:
-        "../env/stacks.yaml"
-    shell:
-         """
-         mkdir -p {params.tmpdir}
-         python src/demultiplex/barcode_stacks.py --r1_in {input.R1} --r2_in {input.R2} --output-dir {params.outputdir} -b {input.barcodes} --tmpdir {params.tmpdir}
-         rm -r {params.tmpdir}
-         """
-
-rule header_Watson_R1:
+        barcodeFile=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"]),
     params:
-        sample="{sample}",
-        flowcell=flowCell,
-        lane=lane,
-        outputdir =expand("{path}/output_demultiplex/",  path=config["output_dir"]),
-        tmpdir=expand("{path}/demultiplex/", path=config["tmpdir"])
+        outdir=expand("{path}/output_demultiplex",path=config["output_dir"]),
+    shell:
+        "if [ ! -d '{params.outdir}' ];then mkdir {params.outdir} ;fi && python3 src/demultiplex/barcode_file.py -i {input.barcodes} -o {output.barcodeFile}"
+
+rule fastp:
     input:
-        output_WatsonR1=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"])
+        R1=expand("{path}/{read1}.{ext}",path=config["input_dir"],read1=config["Read1base"], ext=config["ReadExt"]),
+        R2=expand("{path}/{read2}.{ext}",path=config["input_dir"],read2=config["Read2base"], ext=config["ReadExt"]),
     output:
-        header=temp(expand("{tmp}/{dir}/samplesHeader/{{sample}}-Watson.1.fq.gz",tmp=config["tmpdir"],dir="demultiplex"))
-    conda:
-        "../env/python3.yaml"
-    shell:
-         "zcat {params.outputdir}clone-stacks/{params.sample}-Watson.1.fq.gz | cut -f1 -d ' ' | sed -e '/^@/ s/$/\tRG:Z:{params.flowcell}_{params.lane}_{params.sample}\tST:Z:Watson/'| gzip -c   > {output.header}"
-
-rule cat_watson_R1:
-    input:
-        inputDir=expand("{tmp}/{dir}/samplesHeader/{sample}-Watson.1.fq.gz",tmp=config["tmpdir"],dir="demultiplex",sample=SAMPLES)
-    output:
-        outFile=expand("{path}/output_demultiplex/Watson_R1.fq.gz",  path=config["output_dir"])
+        R1=expand("{path}/output_demultiplex/fastp/{read1}.{ext}",path=config["output_dir"],read1=config["Read1base"], ext=config["ReadExt"]),
+        R2=expand("{path}/output_demultiplex/fastp/{read2}.{ext}",path=config["output_dir"],read2=config["Read2base"], ext=config["ReadExt"]),
+        json=expand("{path}/output_demultiplex/fastp/fastp.json",path=config["output_dir"]),
+        html=expand("{path}/output_demultiplex/fastp/fastp.html",path=config["output_dir"]),
     params:
-        tmp=expand("{path}/{dir}", path=config["tmpdir"],dir="demultiplex"),
-    conda:
-        "../env/python3.yaml"
+        outdir=expand("{path}/output_demultiplex",path=config["output_dir"]),
+    singularity:
+        config["fastp"]
+    threads: 
+        20
     shell:
-       "cat {params.tmp}/samplesHeader/*-Watson.1.fq.gz > {output.outFile}"
-
-
-rule header_Watson_R2:
-    params:
-        sample="{sample}",
-        flowcell=flowCell,
-        lane=lane,
-        outputdir =expand("{path}/output_demultiplex/",  path=config["output_dir"]),
-        tmpdir=expand("{path}/{dir}/", path=config["tmpdir"],dir="demultiplex")
+        """
+            fastp -w {threads} -Q -l 20 -A -g --in1 {input.R1} --in2 {input.R2} --out1 {output.R1} --out2 {output.R2} -j {output.json} -h {output.html}
+        """
+# if [ ! -d {params.outdir} ];then mkdir {params.outdir};fi && if [ ! -d {params.outdir}/fastp ];then mkdir {params.outdir}/fastp;fi && namei -l {input.R1};
+rule clone_filter:
     input:
-        output_WatsonR1=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"])
-
+        R1=expand("{path}/output_demultiplex/fastp/{read1}.{ext}",path=config["output_dir"],read1=config["Read1base"], ext=config["ReadExt"]),
+        R2=expand("{path}/output_demultiplex/fastp/{read2}.{ext}",path=config["output_dir"],read2=config["Read2base"], ext=config["ReadExt"]),
     output:
-        header=temp(expand("{tmp}/{dir}/samplesHeader/{{sample}}-Watson.2.fq.gz",tmp=config["tmpdir"],dir="demultiplex"))
-    conda:
-        "../env/python3.yaml"
-    shell:
-         "zcat {params.outputdir}clone-stacks/{params.sample}-Watson.2.fq.gz | cut -f1 -d ' ' | sed -e '/^@/ s/$/\tRG:Z:{params.flowcell}_{params.lane}_{params.sample}\tST:Z:Watson/' | gzip -c > {output.header}"
-
-rule cat_watson_R2:
-    input:
-        inputDir=expand("{tmp}/{dir}/samplesHeader/{sample}-Watson.2.fq.gz",tmp=config["tmpdir"],dir="demultiplex",sample=SAMPLES)
-    output:
-        outFile=expand("{path}/output_demultiplex/Watson_R2.fq.gz",  path=config["output_dir"])
+        R1=expand("{path}/output_demultiplex/fastp_clone/{read1}.1.fq.gz",path=config["output_dir"],read1=config["Read1base"]),
+        R2=expand("{path}/output_demultiplex/fastp_clone/{read1}.2.fq.gz",path=config["output_dir"],read1=config["Read2base"]),
     params:
-        tmp=expand("{path}/{dir}/", path=config["tmpdir"],dir="demultiplex"),
-    conda:
-        "../env/python3.yaml"
+        wobble1=config["wobble1"],
+        wobble2=config["wobble2"],
+        outdir=expand("{path}/output_demultiplex/fastp_clone",path=config["output_dir"]),
+    log:
+        expand("{path}/output_demultiplex/clonefilter.log",path=config["output_dir"]),
+    singularity:
+        config["stacks"]
     shell:
-       "cat {params.tmp}/samplesHeader/*-Watson.2.fq.gz > {output.outFile}"
-
-
-
-rule header_Crick_R1:
-    params:
-        sample="{sample}",
-        flowcell=flowCell,
-        lane=lane,
-        outputdir =expand("{path}/output_demultiplex/",  path=config["output_dir"]),
-        tmpdir=expand("{path}/{dir}/", path=config["tmpdir"],dir="demultiplex")
+        "clone_filter -1 {input.R1} -2 {input.R2} -o {params.outdir} --inline_inline -igzfastq --oligo_len_1 {params.wobble1} --oligo_len_2 {params.wobble2} &> {log}"
+        
+rule process_radtags:
     input:
-        output_WatsonR1=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"])
+        barcodes = expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"]),
+        R1=expand("{path}/output_demultiplex/fastp_clone/{read1}.1.fq.gz",path=config["output_dir"],read1=config["Read1base"]),
+        R2=expand("{path}/output_demultiplex/fastp_clone/{read1}.2.fq.gz",path=config["output_dir"],read1=config["Read2base"]),
     output:
-        header=temp(expand("{tmp}/{dir}/samplesHeader/{{sample}}-Crick.1.fq.gz",tmp=config["tmpdir"],dir="demultiplex"))
-    conda:
-        "../env/python3.yaml"
-    shell:
-         "zcat {params.outputdir}clone-stacks/{params.sample}-Crick.1.fq.gz | cut -f1 -d ' ' | sed -e '/^@/ s/$/\tRG:Z:{params.flowcell}_{params.lane}_{params.sample}\tST:Z:Crick/' | gzip -c > {output.header}"
-
-rule cat_Crick_R1:
-    input:
-        inputDir=expand("{tmp}/{dir}/samplesHeader/{sample}-Crick.1.fq.gz",tmp=config["tmpdir"],dir="demultiplex",sample=SAMPLES)
-    output:
-        outFile=expand("{path}/output_demultiplex/Crick_R1.fq.gz",  path=config["output_dir"])
+        output_WatsonR1=expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.1.fq.gz",path=config["output_dir"],sample=SAMPLES),
+        output_WatsonR2=expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.2.fq.gz",path=config["output_dir"],sample=SAMPLES),
+        output_CrickR1=expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.1.fq.gz",path=config["output_dir"],sample=SAMPLES),
+        output_CrickR2=expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.2.fq.gz",path=config["output_dir"],sample=SAMPLES),
+        output_WatsonRemR1=temp(expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.rem.1.fq.gz",path=config["output_dir"],sample=SAMPLES)),
+        output_WatsonRemR2=temp(expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.rem.2.fq.gz",path=config["output_dir"],sample=SAMPLES)),
+        output_CrickRemR1=temp(expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.rem.1.fq.gz",path=config["output_dir"],sample=SAMPLES)),
+        output_CrickRemR2=temp(expand("{path}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.rem.2.fq.gz",path=config["output_dir"],sample=SAMPLES)),
+        process_radtag_log=expand("{path}/output_demultiplex/fastp_clone_stacks/process_radtags.fastp_clone.log", path=config["output_dir"]),
     params:
-        tmp=expand("{path}/{dir}", path=config["tmpdir"],dir="demultiplex"),
-    conda:
-        "../env/python3.yaml"
+        renz1=config["enz1"],
+        renz2=config["enz2"], 
+        outdir=expand("{path}/output_demultiplex/fastp_clone_stacks",path=config["output_dir"]),
+    threads:
+        4
+    singularity:
+        config["stacks"]
+    log:
+        expand("{path}/output_demultiplex/demultiplex.log",path=config["output_dir"]),
     shell:
-       "cat {params.tmp}/samplesHeader/*-Crick.1.fq.gz > {output.outFile}"
-
-
-rule header_Crick_R2:
-    params:
-        sample="{sample}",
-        flowcell=flowCell,
-        lane=lane,
-        outputdir =expand("{path}/output_demultiplex/",  path=config["output_dir"]),
-        tmpdir=expand("{path}/{dir}/", path=config["tmpdir"],dir="demultiplex")
-    input:
-        output_WatsonR1=expand("{path}/output_demultiplex/barcode_stacks.tsv",path=config["output_dir"])
-    output:
-        header=temp(expand("{tmp}/{dir}/samplesHeader/{{sample}}-Crick.2.fq.gz",tmp=config["tmpdir"],dir="demultiplex"))
-    conda:
-        "../env/python3.yaml"
-    shell:
-         "zcat {params.outputdir}clone-stacks/{params.sample}-Crick.2.fq.gz | cut -f1 -d ' '  | sed -e '/^@/ s/$/\tRG:Z:{params.flowcell}_{params.lane}_{params.sample}\tST:Z:Crick/' | gzip -c > {output.header}"
-
-rule cat_Crick_R2:
-    input:
-        inputDir=expand("{tmp}/{dir}/samplesHeader/{sample}-Crick.2.fq.gz",tmp=config["tmpdir"],dir="demultiplex",sample=SAMPLES)
-    output:
-        outFile=expand("{path}/output_demultiplex/Crick_R2.fq.gz",  path=config["output_dir"])
-    params:
-        tmp=expand("{path}/{dir}", path=config["tmpdir"],dir="demultiplex"),
-    conda:
-        "../env/python3.yaml"
-    shell:
-       "cat {params.tmp}/samplesHeader/*-Crick.2.fq.gz > {output.outFile}"
-
-#rule remove_tmp_files:
-#    params:
-#          tmpdir=expand("{path}/{dir}/", path=config["tmpdir"],dir="demultiplex"),
-#          outputdir= expand("{path}", path=config["output_dir"])
-#    input:
-#          outFile1=expand("{path}/output_demultiplex/Watson_R1.fq.gz", path=config["output_dir"]),
-#          outFile2=expand("{path}/output_demultiplex/Watson_R2.fq.gz", path=config["output_dir"]),
-#          outFile3=expand("{path}/output_demultiplex/Crick_R1.fq.gz", path=config["output_dir"]),
-#          outFile4=expand("{path}/output_demultiplex/Crick_R2.fq.gz", path=config["output_dir"])
-#    output:
-#          barcode=expand("{path}/output_demultiplex/barcode_stacks.tsv", path=config["output_dir"])
-#    shell:
-#        """mv {params.tmpdir}barcode_stacks.tsv {output.barcode}
-#        rm -r {params.tmpdir}
-#        """
-###Add following lines to rule remove_tmp_files for debugging purposes
-####mkdir {params.outputdir}rem
-####mv {params.tmpdir}/clone-stacks/*.rem.*  {params.outputdir}/rem
-####mv {params.tmpdir}/clone/*discards*  {params.outputdir}/rem
+        "process_radtags -1 {input.R1} -2 {input.R2} -b {input.barcodes} -o {params.outdir} -r -D --inline_inline --barcode_dist_1 0 --renz_1 {params.renz1} --renz_2 {params.renz2} --retain_header --barcode_dist_2 0 --threads {threads} &> {log}"

@@ -1,10 +1,13 @@
 import argparse
 import os 
 import re
+
 def parse_args():
     #"""Parse command line arguments"""
     parser = argparse.ArgumentParser(description='Parse input for MultiQC, e.g. python ./src/report/parse-logs.py -p ./output/output_demultiplex/clone-stacks/process_radtags.clone.log -m ./output/output_denovo/make_reference.log -d ./output/output_demultiplex/demultiplex.log -o output/log')
-    parser.add_argument('-p', '--input_stacks_bc', type=str, default='process_radtags.clone.log',
+    parser.add_argument('-p', '--input_stacks_bc', type=str, default='process_radtags.fastp_clone.log',
+                        help='process_radtags.clone.log')
+    parser.add_argument('-c', '--input_clonefilter', type=str, default='clonefilter.log',
                         help='process_radtags.clone.log')
     parser.add_argument('-d', '--input_stacks', type=str, default='demultiplex.log',
                         help='demultiplex.log')
@@ -19,48 +22,49 @@ def parse_args():
 
 def parse_stacks_bc(args):
     outdir = args.output_dir
-    output_stacks_bc = open(os.path.join(outdir, "stacks_denovo_barcodes.log"), "w")
-    input_stacks_bc = open(args.input_stacks_bc)
-    for line in input_stacks_bc:
-        if line.startswith("Sequences not recorded"):
-            for _ in range(21):
-                # first put next() instead of readline(), next() is python 2.7!
-                output_stacks_bc.write(input_stacks_bc.readline())
-    output_stacks_bc.close()
+    with open(os.path.join(outdir, "stacks_denovo_barcodes.log"), "w") as output_stacks_bc: 
+        with open(args.input_stacks_bc) as input_stacks_bc:
+            for line in input_stacks_bc:
+                if line.startswith("BEGIN barcodes_not_recorded"):
+                    for _ in range(21):
+                        # first put next() instead of readline(), next() is python 2.7!
+                        output_stacks_bc.write(input_stacks_bc.readline())
+
 
 def parse_stacks(args):
     outdir = args.output_dir
-    output = open(os.path.join(outdir, "demultiplexing.log"), "w")
-    output.write("name, count, %\n")
-    output_clones = open(os.path.join(outdir, "clones.log"), "w")
-    input_stacks = open(args.input_stacks)
-    for line in input_stacks:
-        #if "total sequences" in line:
-         #   output.write(line.lstrip())
-        if "ambiguous barcode drops (" in line:
-            string = line.lstrip()
-            list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
-            output.write("ambiguous barcode drops, " + ", ".join(list) + '\n')
-        elif "low quality read drops (" in line:
-            string = line.lstrip()
-            list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
-            output.write("low quality read drops, " + ", ".join(list) + '\n')        
-        elif "ambiguous RAD-Tag drops (" in line:
-            string = line.lstrip()
-            list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
-            output.write("ambiguous RAD-Tag drops, " + ", ".join(list) + '\n')        
-        elif "retained reads (" in line:
-            string = line.lstrip()
-            list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
-            output.write("retained reads, " + ", ".join(list) + '\n')        
-        elif "Calculating the distribution of cloned read pairs..." in line:
-            for _ in range(1):
-                #output_clones.write(input_stacks.readline())
-                string = input_stacks.readline()
-                list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
-                output_clones.write("input read pairs, output read pairs, discarded read pairs, % clone reads\n" + ", ".join(list)) 
-    output.close()   
-    output_clones.close()
+    with open(os.path.join(outdir, "demultiplexing.log"), "w") as output:
+        output.write("name, count, %\n")
+    
+        with open(args.input_stacks, 'r') as input_stacks: 
+            for line in input_stacks:
+                #if "total sequences" in line:
+                 #   output.write(line.lstrip())
+                if "barcode not found drops (" in line:
+                    string = line.lstrip()
+                    list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
+                    output.write("ambiguous barcode drops, " + ", ".join(list) + '\n')
+                elif "low quality read drops (" in line:
+                    string = line.lstrip()
+                    list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
+                    output.write("low quality read drops, " + ", ".join(list) + '\n')        
+                elif "RAD cutsite not found drops (" in line:
+                    string = line.lstrip()
+                    list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
+                    output.write("ambiguous RAD-Tag drops, " + ", ".join(list) + '\n')        
+                elif "retained reads (" in line:
+                    string = line.lstrip()
+                    list = [str(s) for s in string.split() if s.isdigit()] + re.findall(r'\d+\.\d+', string)
+                    output.write("retained reads, " + ", ".join(list) + '\n')        
+    
+def parse_clone(args):
+    outdir = args.output_dir
+    with open(args.input_clonefilter, 'r') as input_clone:
+        with open(os.path.join(outdir, "clones.log"), "w") as output_clone:
+            for line in input_clone:
+                if " pairs of reads input" in line:
+                    list = [str(s) for s in line.split() if s.isdigit()] + re.findall(r'\d+\.\d+', line)
+                    output_clone.write("input read pairs, output read pairs, discarded read pairs, % clone reads\n" + ", ".join(list)) 
 
 def parse_denovo(args):
     try:
@@ -132,6 +136,7 @@ def main():
     args = parse_args()
     parse_stacks_bc(args)
     parse_stacks(args)
+    parse_clone(args)
     if args.mode=="denovo":
         parse_denovo(args)
 
