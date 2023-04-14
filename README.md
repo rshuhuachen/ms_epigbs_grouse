@@ -1,5 +1,43 @@
 # Manual epiGBS2
 
+
+## Current instructions for using with singularity
+
+You need an environment with snakemake, singularity and
+python3 with pysam (I still need to make a container for python)
+
+You need the following containers:
+- singularity pull docker://quay.io/biocontainers/cutadapt:4.1--py310h1425a21_1
+- singularity pull docker://quay.io/biocontainers/stacks:2.61--hd03093a_1
+- singularity pull docker://quay.io/biocontainers/fastp:0.23.2--h5f740d0_3
+- singularity pull docker://quay.io/biocontainers/fastqc:0.11.9--hdfd78af_1
+- singularity pull docker://ewels/multiqc:latest
+- singularity pull docker://quay.io/biocontainers/samtools_1.14--hb421002_0.sif
+- singularity pull docker://quay.io/biocontainers/freebayes_1.3.5--py38ha193a2f_3.sif
+
+You also need to download the bismark container from https://www.bioinformatics.nl/~risse001/bismark_0_24.sif. This is necessary as the official bismark container has a problem with the methylation extractor.
+
+Further more you need to have a python environment with pysam. I still need to make a container for that.
+
+The sample_sheet now only requires 3 columns
+```
+Sample	Barcode_R1	Barcode_R2
+BD76753	AACT	CCAG
+BD76754	CCTA	CCAG
+```
+The you need to adjust everything in the config.yaml file to your situation.
+
+Run the pipeline with a command like:
+`snakemake -j 60 -p --use-singularity --singularity-args '--bind /scratch/judithr' -s /home/nioo/judithr/projects/epigbs2/Snakefile --rerun-incomplete`
+
+You need to bind folders that you read or write data to and/or from, other than your home (singularity can always access your home, unless it is installed that way)
+
+It should also be possible to run the pipeline with a scheduler like slurm using a command like:
+`snakemake -p -j 16 -n --rerun-incomplete --slurm --default-resources slurm_partition=partition cpus_per_task=1 mem_mb_per_cpu=100000 --use-singularity --singularity-args '--bind /home/yourhome/' -s Snakefile` 
+
+
+--------
+
 - [Prerequisites for running the pipeline](#prerequisites-for-running-the-pipeline)
 - [Preparation to run the pipeline](#preparation-to-run-the-pipeline)
 - [Start the pipeline](#start-the-pipeline)
