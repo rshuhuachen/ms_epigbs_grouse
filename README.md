@@ -12,8 +12,8 @@ You need the following containers:
 - singularity pull docker://quay.io/biocontainers/fastp:0.23.2--h5f740d0_3
 - singularity pull docker://quay.io/biocontainers/fastqc:0.11.9--hdfd78af_1
 - singularity pull docker://ewels/multiqc:latest
-- singularity pull docker://quay.io/biocontainers/samtools_1.14--hb421002_0.sif
-- singularity pull docker://quay.io/biocontainers/freebayes_1.3.5--py38ha193a2f_3.sif
+- singularity pull docker://quay.io/biocontainers/samtools:1.14--hb421002_0
+- singularity pull docker://quay.io/biocontainers/freebayes:1.3.5--py38ha193a2f_3
 
 You also need to download the bismark container from https://www.bioinformatics.nl/~risse001/bismark_0_24.sif. This is necessary as the official bismark container has a problem with the methylation extractor.
 
