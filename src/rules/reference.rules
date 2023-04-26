@@ -54,12 +54,13 @@ rule methylation_calling_reference_bismark:
         cG_OT=temp(expand("{out}/methylation_calling/CpG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
     params:
         out=expand("{path}",path=config["output_dir"]),
-        refDir=expand("{path}/",path=config["ref_dir"])
+        refDir=expand("{path}/",path=config["ref_dir"]),
+        flags=config["bismark.flags"]
     singularity:
         config["bismark"]
     threads: 4
     shell:
-        "bismark_methylation_extractor --multicore {threads} -p --CX --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
+        "bismark_methylation_extractor --multicore {threads} {params.flags} -p --CX --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
 
 
 rule gunzip:

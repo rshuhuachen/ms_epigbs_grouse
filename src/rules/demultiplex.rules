@@ -64,6 +64,8 @@ rule process_radtags:
     params:
         renz1=config["enz1"],
         renz2=config["enz2"], 
+        mm1=config["mm1"],
+        mm2=config["mm2"],
         outdir=expand("{path}/output_demultiplex/fastp_clone_stacks",path=config["output_dir"]),
     threads:
         4
@@ -72,4 +74,4 @@ rule process_radtags:
     log:
         expand("{path}/output_demultiplex/demultiplex.log",path=config["output_dir"]),
     shell:
-        "process_radtags -1 {input.R1} -2 {input.R2} -b {input.barcodes} -o {params.outdir} -r -D --inline_inline --barcode_dist_1 0 --renz_1 {params.renz1} --renz_2 {params.renz2} --retain_header --barcode_dist_2 0 --threads {threads} &> {log}"
+        "process_radtags -1 {input.R1} -2 {input.R2} -b {input.barcodes} -o {params.outdir} -r -D --inline_inline --barcode_dist_1 {params.mm1} --renz_1 {params.renz1} --renz_2 {params.renz2} --retain_header --barcode_dist_2 {params.mm2} --threads {threads} &> {log}"

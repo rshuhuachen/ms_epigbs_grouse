@@ -14,26 +14,32 @@ ReadExt: "fq.gz"
 # number of sequencing cycles (the same as read length in Illumina sequencing)
 #cycles        : 150
 
-# barcode file(barcode file should be kept inside input directory) and enzymes will be included in barcode file
+# sample sheet with barcodes for process_radtags
+# format should be samplename\tbarcode_r1\tbarcode_r2\n
 sample_sheet: "/scratch/judithr/epiGBS/2023janTest/sample_sheet.tsv"
 
 # the pipeline produces some temporary files. Please indicate the tmp location on your server (in most cases /tmp)
 tmpdir: "/scratch/judithr/epiGBS/tmp"
 
-# mode of running pipeline (set denovo, reference or legacy. PLEASE NOTE: legacy is not supported)
+# mode of running pipeline (set denovo, reference or legacy. PLEASE NOTE: legacy is not supported, denovo has not been tested in the new setup)
 mode: "reference"
 
 # genome directory (leaave it blank in denovo mode)
 ref_dir: "/scratch/judithr/epiGBS/reference"
 
-# genome name (leaave it blank in denovo mode)
+# genome name (leave it blank in denovo mode)
 genome: "Parus_major.Parus_major1.1.dna.toplevel.fa"
 
 # demultiplexing options
 enz1: "mspI"
 enz2: "mspI"
 wobble1: 3 # length of UMI tag in forward read
-wobble2: 3 # length of UMI tag in forward read
+wobble2: 3 # length of UMI tag in reverse read
+mm1: 0 # mismatches in barcode forward
+mm2: 0 # mismatches in barcode reverse
+
+# bismark methylation extractor options
+bismark.flags: "--ignore 4 " # additional bismark parameters. Number of bases to ignore in the beginning of the read
 
 # singularity container locations
 fastp: "/home/nioo/judithr/software/singularity/fastp_0.23.2--h5f740d0_3.sif"
