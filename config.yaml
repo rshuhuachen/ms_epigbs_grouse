@@ -39,7 +39,7 @@ mm1: 0 # mismatches in barcode forward
 mm2: 0 # mismatches in barcode reverse
 
 # bismark methylation extractor options
-bismark.flags: "--ignore 4 " # additional bismark parameters. Number of bases to ignore in the beginning of the read
+bismark.flags: "--ignore 4 --ignore-r2 4" # additional bismark parameters. Number of bases to ignore in the beginning of the read
 
 # singularity container locations
 fastp: "/home/nioo/judithr/software/singularity/fastp_0.23.2--h5f740d0_3.sif"
