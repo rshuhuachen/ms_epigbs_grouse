@@ -50,7 +50,7 @@ rule MultiQC_Ref:
         demultiplexing=expand("{path}/log/demultiplexing.log", path=config["output_dir"]),
         fastqc_trimmed=expand("{path}/fastqc_trimmed/{sample}_trimmed_filt_merged.{read}_fastqc.html", path=config["output_dir"],sample=SAMPLES,read=[1,2]),
         fastqc_ref=expand("{path}/fastqc_trimmed/{sample}_trimmed_filt_merged.{read}_fastqc.html", path=config["output_dir"],sample=SAMPLES,read=[1,2]),
-        coverageuncompr=expand("{out}/methylation_calling/{sample}_bismark_bt2_pe.CX_report.txt.gz",out=config["output_dir"],sample=SAMPLES),
+        coverageuncompr=expand("{out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz",out=config["output_dir"],sample=SAMPLES),
     output:
         report1=expand("{path}/multiQC_report.html", path=config["output_dir"])
     params:

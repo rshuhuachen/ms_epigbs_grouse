@@ -1,0 +1,15 @@
+snakemake -j 60 -p --use-singularity \
+	--singularity-args '--bind ~/tmp/lib1v2,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_l1.yaml --nolock --rerun-incomplete
+
+snakemake -j 60 -p --use-singularity \
+	--singularity-args '--bind ~/tmp/lib7,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_l7.yaml --nolock --rerun-incomplete
+
+snakemake -j 60 -p --use-singularity \
+	--singularity-args '--bind ~/tmp/lib14,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_l14.yaml --nolock --rerun-incomplete
+
+snakemake -j 60 -p --use-singularity \
+	--singularity-args '--bind ~/tmp/lib20,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_l20.yaml --nolock --rerun-incomplete
+
+## for merged files
+snakemake -j 60 -p -R methylation_calling_reference_bismark --use-singularity \
+	--singularity-args '--bind ~/tmp/lib_merged,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_merged.yaml --nolock --rerun-incomplete

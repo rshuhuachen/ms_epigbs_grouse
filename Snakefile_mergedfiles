@@ -1,0 +1,47 @@
+#snakemake -j 60 -p --use-singularity --singularity-args '--bind ~/tmp/lib_merged,/scratch/VanOersgroup/,$(pwd)' --configfile config/config_merged.yaml --rerun-incomplete --snakefile Snakefile_mergedfiles
+
+from snakemake.utils import Paramspace
+import pandas as pd
+import os
+import random
+
+df = pd.read_csv(os.path.join(config["input_dir"],config["sample_sheet"]), sep='\t', dtype="object").set_index('Sample')
+SAMPLES = df.index
+SAMPLE = SAMPLES[0]
+
+rule all:
+    input: expand("{out}/alignment/{sample}_trimmed_filt_merged.1_bismark_bt2_pe.bam \
+        {out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz".split(),out=config["output_dir"],sample=SAMPLES, read=[1,2])
+
+rule methylation_calling_reference_bismark:
+    input:
+        alignment=expand("{out}/alignment/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.bam",out=config["output_dir"]),
+        refNN=expand("{path}/{genome}", path=config["ref_dir"],genome=config["genome"]),
+        maskedReference=expand("{path}/Bisulfite_Genome/CT_conversion/genome_mfa.CT_conversion.fa",path=config["ref_dir"])
+    output:
+        calling=temp(expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CpG_report.txt",out=config["output_dir"])),
+        coveragecompr=expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.bismark.cov.gz",out=config["output_dir"]),
+        cHH_OB=temp(expand("{out}/methylation_calling/CHH_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+        cHG_OB=temp(expand("{out}/methylation_calling/CHG_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+        cG_OB=temp(expand("{out}/methylation_calling/CpG_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+        cHH_OT=temp(expand("{out}/methylation_calling/CHH_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+        cHG_OT=temp(expand("{out}/methylation_calling/CHG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+        cG_OT=temp(expand("{out}/methylation_calling/CpG_OT_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
+    params:
+        out=expand("{path}",path=config["output_dir"]),
+        refDir=expand("{path}/",path=config["ref_dir"]),
+        flags=config["bismark.flags"]
+    singularity:
+        config["bismark"]
+    threads: 4
+    shell:
+        "bismark_methylation_extractor --multicore {threads} {params.flags} -p --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
+
+rule gunzip:
+    input: 
+        calling=expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CpG_report.txt",out=config["output_dir"])
+    output:
+        coverageuncompr=expand("{out}/methylation_calling/{{sample}}_bismark_bt2_pe.CpG_report.txt.gz",out=config["output_dir"])
+    threads: 1
+    shell:
+        "gzip -c {input.calling} > {output.coverageuncompr}"

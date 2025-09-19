@@ -25,7 +25,7 @@ if config["mode"]== "reference":
             {out}/cutadapt/{sample}_trimmed_filt_merged.1.fq.gz \
             {out}/cutadapt/{sample}_trimmed_filt_merged.2.fq.gz \
             {out}/alignment/{sample}_trimmed_filt_merged.1_bismark_bt2_pe.bam \
-            {out}/methylation_calling/{sample}_bismark_bt2_pe.CX_report.txt.gz \
+            {out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz \
             {out}/snp_calling/snp.vcf.gz".split(),out=config["output_dir"],sample=SAMPLES, read=[1,2])
 
 if config["mode"]== "denovo":
@@ -40,7 +40,21 @@ if config["mode"]== "denovo":
             {out}/cutadapt/{sample}_trimmed_filt_merged.1.fq.gz \
             {out}/cutadapt/{sample}_trimmed_filt_merged.1.fq.gz \
             {out}/alignment/{sample}_trimmed_filt_merged.1_bismark_bt2_pe.bam \
-            {out}/methylation_calling/{sample}_bismark_bt2_pe.CX_report.txt.gz \
+            {out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz \
             {out}/snp_calling/snp.vcf.gz".split(),out=config["output_dir"],sample=SAMPLES)
 
 
+
+if config["mode"]== "mergedbam":
+    rule all:
+        input: expand("{out}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.1.fq.gz \
+            {out}/output_demultiplex/fastp_clone_stacks/{sample}-Watson.2.fq.gz \
+            {out}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.1.fq.gz \
+            {out}/output_demultiplex/fastp_clone_stacks/{sample}-Crick.2.fq.gz \
+            {out}/fastqc_trimmed/{sample}_trimmed_filt_merged.{read}_fastqc.html \
+            {out}/multiQC_report.html \
+            {out}/cutadapt/{sample}_trimmed_filt_merged.1.fq.gz \
+            {out}/cutadapt/{sample}_trimmed_filt_merged.2.fq.gz \
+            {out}/alignment/{sample}_trimmed_filt_merged.1_bismark_bt2_pe.bam \
+            {out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz \
+            {out}/snp_calling/snp.vcf.gz".split(),out=config["output_dir"],sample=SAMPLES, read=[1,2])

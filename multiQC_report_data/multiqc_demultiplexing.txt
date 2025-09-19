@@ -1,0 +1,5 @@
+Sample	 count	 %
+ambiguous RAD-Tag drops	5782350.0	1.4
+ambiguous barcode drops	129068392.0	30.4
+low quality read drops	0.0	0.0
+retained reads	289673638.0	68.2

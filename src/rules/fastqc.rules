@@ -60,7 +60,7 @@ rule Multiqc:
       before=expand("{path}/fastqc/", path=config["output_dir"]),
       trimmed=expand("{path}/fastqc_trimmed/", path=config["output_dir"]),
       demultiplexing=expand("{path}/log/demultiplexing.log", path=config["output_dir"]),
-      coverageuncompr=expand("{out}/methylation_calling/{sample}_bismark_bt2_pe.CX_report.txt.gz",out=config["output_dir"],sample=SAMPLES)
+      coverageuncompr=expand("{out}/methylation_calling/{sample}_bismark_bt2_pe.CpG_report.txt.gz",out=config["output_dir"],sample=SAMPLES)
     output:
       report1=expand("{path}/multiQC_report.html", path=config["output_dir"])
     params:

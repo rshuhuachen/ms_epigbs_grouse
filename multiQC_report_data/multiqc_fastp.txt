@@ -1,0 +1,2 @@
+Sample	command
+fastp	fastp -w 20 -Q -l 20 -A -g --in1 /scratch/VanOersgroup/rebeccac/LTET1_290323_L2_1.fq.gz --in2 /scratch/VanOersgroup/rebeccac/LTET1_290323_L2_2.fq.gz --out1 /home/nioo/rebeccash/PhD_grouse/epigbs2-grouse/output_demultiplex/fastp/LTET1_290323_L2_1.fq.gz --out2 /home/nioo/rebeccash/PhD_grouse/epigbs2-grouse/output_demultiplex/fastp/LTET1_290323_L2_2.fq.gz -j /home/nioo/rebeccash/PhD_grouse/epigbs2-grouse/output_demultiplex/fastp/fastp.json -h /home/nioo/rebeccash/PhD_grouse/epigbs2-grouse/output_demultiplex/fastp/fastp.html 

@@ -32,7 +32,7 @@ rule alignment_reference_bismark:
 
 # Call methylation sites with bismark
 # -p paired end reads
-# --CX output all C's independent of context (if not present only CG sites)
+# --CX output all C's independent of context (if not present only CG sites) REMOVED ON 19/9
 # --no_overlap scores overlapping methylation sites only using Read 1.
 # --report Prints out a short methylation summary as well as the parameters used to run this script. 
 # --bedGraph outputs a bedGraph file 
@@ -44,7 +44,7 @@ rule methylation_calling_reference_bismark:
         refNN=expand("{path}/{genome}", path=config["ref_dir"],genome=config["genome"]),
         maskedReference=expand("{path}/Bisulfite_Genome/CT_conversion/genome_mfa.CT_conversion.fa",path=config["ref_dir"])
     output:
-        calling=temp(expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CX_report.txt",out=config["output_dir"])),
+        calling=temp(expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CpG_report.txt",out=config["output_dir"])),
         coveragecompr=expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.bismark.cov.gz",out=config["output_dir"]),
         cHH_OB=temp(expand("{out}/methylation_calling/CHH_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
         cHG_OB=temp(expand("{out}/methylation_calling/CHG_OB_{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.txt",out=config["output_dir"])),
@@ -60,14 +60,14 @@ rule methylation_calling_reference_bismark:
         config["bismark"]
     threads: 4
     shell:
-        "bismark_methylation_extractor --multicore {threads} {params.flags} -p --CX --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
+        "bismark_methylation_extractor --multicore {threads} {params.flags} -p --no_overlap --scaffolds --report --bedGraph --cytosine_report --genome_folder {params.refDir} {input.alignment} -o {params.out}/methylation_calling/"
 
 
 rule gunzip:
     input: 
-        calling=expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CX_report.txt",out=config["output_dir"])
+        calling=expand("{out}/methylation_calling/{{sample}}_trimmed_filt_merged.1_bismark_bt2_pe.CpG_report.txt",out=config["output_dir"])
     output:
-        coverageuncompr=expand("{out}/methylation_calling/{{sample}}_bismark_bt2_pe.CX_report.txt.gz",out=config["output_dir"])
+        coverageuncompr=expand("{out}/methylation_calling/{{sample}}_bismark_bt2_pe.CpG_report.txt.gz",out=config["output_dir"])
     threads: 1
     shell:
         "gzip -c {input.calling} > {output.coverageuncompr}"
