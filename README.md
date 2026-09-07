@@ -1,4 +1,15 @@
-# Manual epiGBS2
+# Black grouse epiGBS3
+
+This repository is forked from the original epigbs bioinformatic pipeline to adjust it according to the black grouse. 
+
+The reference genome can be found on NCBI BioProject PRJNA1085187 (https://www.ncbi.nlm.nih.gov/datasets/genome/?bioproject=PRJNA1085187) which should be deposited in the sub-directory ./reference
+
+For each library, a different barcode and config file can be found in the sub-directories ./barcodes and ./config. A snakemake command needs to be executed for each library separately, which can be found in the run_snakemake.txt file.
+
+Please see below the instructions for the epigbs bioinformatic pipeline, integrated with snakemake and singularity.
+
+
+# Manual epiGBS3
 
 
 ## Current instructions for using with singularity
