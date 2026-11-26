@@ -8,6 +8,7 @@ For each library, a different barcode and config file can be found in the sub-di
 
 Please see below the instructions for the epigbs bioinformatic pipeline, integrated with snakemake and singularity.
 
+Part of these data have been used to compare pre- with post-lekking samples in a manuscript titled "Epigenetic changes associated with reproductive investment in lekking male black grouse (Lyrurus tetrix)"
 
 # Manual epiGBS3
 
